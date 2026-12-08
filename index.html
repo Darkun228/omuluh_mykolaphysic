@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Видимі рухи Сонця та планет — Конфігурації та умови видимості</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Базові стилі та космічна тема з підтримкою світлої та темної теми */
+    :root {
+      --bg-primary: #070b19;
+      --bg-secondary: #0f172a;
+      --card-bg: rgba(15, 23, 42, 0.85);
+      --card-border: rgba(148, 163, 184, 0.18);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+    }
+
+    body.light-theme {
+      --bg-primary: #f1f5f9;
+      --bg-secondary: #e2e8f0;
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --card-border: rgba(15, 23, 42, 0.12);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* Декоративне зоряне небо на фоні */
+    .cosmos-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.14), transparent 35%),
+        radial-gradient(circle at 85% 15%, rgba(129, 140, 248, 0.14), transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(168, 85, 247, 0.08), transparent 45%),
+        var(--bg-primary);
+    }
+
+    body.light-theme .cosmos-bg {
+      background:
+        radial-gradient(circle at 15% 20%, rgba(2, 132, 199, 0.1), transparent 35%),
+        radial-gradient(circle at 85% 15%, rgba(79, 70, 229, 0.09), transparent 40%),
+        var(--bg-primary);
+    }
+
+    .star {
+      position: absolute;
+      border-radius: 9999px;
+      background: #ffffff;
+      opacity: 0.45;
+      animation: twinkle var(--dur, 4s) infinite ease-in-out;
+    }
+
+    body.light-theme .star {
+      background: #334155;
+      opacity: 0.18;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.9); }
+      50% { opacity: 0.85; transform: scale(1.15); }
+    }
+
+    .glass-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .option-btn {
+      transition: all 0.2s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    .fade-in {
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Космічний фон із зорями -->
+  <div id="cosmos-bg" class="cosmos-bg" aria-hidden="true"></div>
+
+  <!-- Головний контейнер -->
+  <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <!-- Верхня панель керування -->
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-6 sm:mb-8">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+          <!-- Іконка орбіт та планет (SVG) -->
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" fill="currentColor" />
+            <ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(-20 12 12)" />
+            <circle cx="19.5" cy="9" r="1.5" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-sky-400">Астрономія • Тренувальний тест</span>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight leading-snug">
+            Видимі рухи Сонця та планет
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Поточний рахунок -->
+        <div class="glass-card px-3.5 py-2 rounded-2xl flex items-center gap-2 text-sm font-semibold">
+          <span style="color: var(--text-muted)">Бали:</span>
+          <span id="live-score" class="text-sky-400 font-bold">0 / 10</span>
+        </div>
+
+        <!-- Перемикач теми -->
+        <button
+          id="theme-toggle"
+          type="button"
+          class="glass-card p-2.5 rounded-2xl hover:border-sky-400 transition cursor-pointer"
+          title="Змінити тему оформлення"
+          aria-label="Змінити тему оформлення"
+        >
+          <svg id="theme-icon-moon" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <svg id="theme-icon-sun" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5" />
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Короткий опис теми та індикатор прогресу -->
+    <section class="glass-card rounded-3xl p-4 sm:p-6 mb-6 shadow-xl">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+        <p class="text-sm sm:text-base" style="color: var(--text-muted)">
+          <strong class="font-semibold" style="color: var(--text-main)">Тема:</strong> Конфігурації та умови видимості планет. Оберіть варіант відповіді, щоб одразу побачити перевірку та пояснення.
+        </p>
+        <span id="progress-label" class="text-xs sm:text-sm font-semibold px-3 py-1 rounded-full bg-sky-500/15 text-sky-400 self-start sm:self-auto shrink-0">
+          Питання 1 з 10
+        </span>
+      </div>
+
+      <!-- Смуга прогресу -->
+      <div class="w-full h-2.5 rounded-full bg-slate-700/30 overflow-hidden">
+        <div
+          id="progress-bar"
+          class="h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-500 to-purple-500 transition-all duration-300"
+          style="width: 10%;"
+        ></div>
+      </div>
+
+      <!-- Швидка навігація по 10 запитаннях -->
+      <div id="question-dots" class="grid grid-cols-5 sm:grid-cols-10 gap-2 mt-4"></div>
+    </section>
+
+    <!-- Контейнер активного запитання -->
+    <main id="quiz-container" class="glass-card rounded-3xl p-5 sm:p-8 shadow-xl fade-in"></main>
+
+    <!-- Блок підсумкових результатів (ховається до завершення або за запитом) -->
+    <section id="result-container" class="glass-card rounded-3xl p-6 sm:p-8 mt-6 shadow-xl hidden fade-in"></section>
+
+    <!-- Нижня панель дій -->
+    <footer class="flex flex-wrap items-center justify-between gap-3 mt-6">
+      <button
+        id="prev-btn"
+        type="button"
+        class="glass-card px-4 py-2.5 rounded-2xl text-sm font-semibold hover:border-sky-400 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+      >
+        ← Попереднє
+      </button>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          id="reset-btn"
+          type="button"
+          class="glass-card px-4 py-2.5 rounded-2xl text-sm font-semibold text-rose-400 hover:border-rose-400/60 transition cursor-pointer"
+        >
+          Спробувати знову
+        </button>
+
+        <button
+          id="next-btn"
+          type="button"
+          class="px-5 py-2.5 rounded-2xl text-sm font-bold text-white bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 shadow-lg shadow-sky-500/25 transition cursor-pointer"
+        >
+          Наступне →
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * База з 10 тестових запитань за темою:
+     * "Видимі рухи Сонця та планет. Конфігурації та умови видимості планет"
+     */
+    const QUESTIONS = [
+      {
+        id: 1,
+        category: "Класифікація планет",
+        question: "Які планети Сонячної системи називають внутрішніми (нижніми) з погляду земного спостерігача?",
+        options: [
+          "Меркурій і Венера, орбіти яких розташовані ближче до Сонця, ніж орбіта Землі",
+          "Марс і Юпітер, оскільки вони найближчі до Землі у протистоянні",
+          "Уран і Нептун, через їхній слабкий видимий блиск",
+          "Усі планети земної групи, включно з Марсом"
+        ],
+        correctIndex: 0,
+        explanation: "Внутрішніми (нижніми) називають Меркурій і Венеру, бо їхні орбіти лежать усередині земної орбіти, тому на небі вони ніколи не відходять від Сонця далі певного кута."
+      },
+      {
+        id: 2,
+        category: "Нижнє з'єднання",
+        question: "Де розташована внутрішня планета під час нижнього з’єднання та коли її зазвичай видно?",
+        options: [
+          "За Сонцем; найкраще видно опівночі високо над горизонтом",
+          "Між Землею та Сонцем; вночі не видно, може спостерігатися вдень або в сутінках біля Сонця",
+          "Під прямим кутом до напрямку на Сонце; видно всю ніч поспіль",
+          "На протилежному від Сонця боці неба; видно лише в телескоп"
+        ],
+        correctIndex: 1,
+        explanation: "Під час нижнього з’єднання внутрішня планета перебуває між Землею і Сонцем. Уночі вона під горизонтом разом із Сонцем, а вдень або в сутінках розташована поблизу нього (іноді проходить по сонячному диску)."
+      },
+      {
+        id: 3,
+        category: "Верхнє з'єднання",
+        question: "Чому внутрішню планету зазвичай не видно під час верхнього з’єднання?",
+        options: [
+          "Бо вона відходить від Землі на 90° і стає надто тьмяною",
+          "Бо вона перебуває за Сонцем на одній лінії із Землею і губиться в його яскравому світлі вдень",
+          "Бо в цей момент вона рухається у зворотному напрямку під горизонтом",
+          "Бо її освітлює лише відбите світло Місяця"
+        ],
+        correctIndex: 1,
+        explanation: "У верхньому з’єднанні внутрішня планета розташована за Сонцем. Вона перебуває на небі вдень неподалік від Сонця, тому її слабше світло перекривається сонячним сяйвом."
+      },
+      {
+        id: 4,
+        category: "Максимальна елонгація",
+        question: "Чому момент максимальної елонгації є найкращим для спостереження внутрішньої планети?",
+        options: [
+          "Планета підходить до Землі на найменшу можливу відстань і світить уночі опівночі",
+          "Кутова відстань планети від Сонця на небі найбільша, тож вона не тоне в сонячному сяйві й довше видна у сутінках",
+          "У цей час планета утворює кут 180° із Сонцем щодо Землі",
+          "Усі інші планети в цей момент вишиковуються в одну лінію"
+        ],
+        correctIndex: 1,
+        explanation: "Елонгація — це кутова відстань планети від Сонця на небесній сфері. За максимальної елонгації планета відходить від Сонця найдалі, тому її найзручніше бачити ввечері після заходу або вранці перед сходом Сонця."
+      },
+      {
+        id: 5,
+        category: "Протистояння",
+        question: "Які умови спостереження характерні для зовнішньої планети під час протистояння?",
+        options: [
+          "Планета видно лише вдень поруч із Сонцем",
+          "Планета розташована навпроти Сонця, найближча до Землі, яскрава і видна всю ніч",
+          "Планета перебуває за Сонцем і сходить лише на годину перед світанком",
+          "Напрямки на Сонце і на планету із Землі утворюють прямий кут 90°"
+        ],
+        correctIndex: 1,
+        explanation: "У протистоянні Земля лежить приблизно між Сонцем і зовнішньою планетою. Планета перебуває на мінімальній відстані від Землі, має найбільший видимий розмір і блиск та видна протягом усієї ночі."
+      },
+      {
+        id: 6,
+        category: "З'єднання зовнішніх планет",
+        question: "Чому зовнішню планету не видно під час з’єднання?",
+        options: [
+          "Вона перебуває на небі поряд із Сонцем (за ним) у світлий час доби, і сонячне світло її засліплює",
+          "Вона опиняється між Землею та Місяцем і потрапляє в тінь Землі",
+          "У цей момент вона віддаляється від Сонця на максимальний кут",
+          "Її видно лише у Південній півкулі протягом полярної ночі"
+        ],
+        correctIndex: 0,
+        explanation: "Під час з’єднання зовнішня планета розташована за Сонцем на одній лінії з ним і Землею. Вона сходить і заходить у світлий час доби разом із Сонцем, тому не помітна на тлі яскравого неба."
+      },
+      {
+        id: 7,
+        category: "Квадратура",
+        question: "Що характеризує конфігурацію квадратури для зовнішньої планети?",
+        options: [
+          "Кут між напрямками «Земля — Сонце» та «Земля — планета» становить 90°",
+          "Планета перебуває точно між Землею і Сонцем",
+          "Планета має максимальний кутовий діаметр і кульмінує опівночі",
+          "Планета не змінює свого положення на небі протягом року"
+        ],
+        correctIndex: 0,
+        explanation: "Квадратура настає тоді, коли промені із Землі на Сонце і на зовнішню планету утворюють прямий кут (90°). У цей час планета добре видна у вечірні або ранкові години, а її видимий рух по небу стає повільнішим."
+      },
+      {
+        id: 8,
+        category: "Видимі рухи Сонця",
+        question: "Як змінюється видимий рух Сонця по небесній сфері протягом року через нахил земної осі до площини орбіти?",
+        options: [
+          "Сонце щодня сходить на заході та заходить на сході",
+          "Змінюється полуденна висота Сонця над горизонтом і тривалість дня та ночі",
+          "Сонце щомісяця повністю зникає за екватором небесної сфери",
+          "Видимий шлях Сонця завжди проходить рівно через зеніт у будь-якій точці Землі"
+        ],
+        correctIndex: 1,
+        explanation: "Через нахил осі обертання Землі до площини її орбіти (близько 23,5°) протягом року змінюються висота Сонця опівдні та тривалість світлового дня, що зумовлює зміну пір року."
+      },
+      {
+        id: 9,
+        category: "Петлеподібний рух",
+        question: "Яка справжня причина петлеподібного та ретроградного (зворотного) руху зовнішніх планет на тлі зір?",
+        options: [
+          "Зовнішня планета періодично зупиняється і починає обертатися навколо Сонця у протилежний бік",
+          "Це оптичний ефект: швидша Земля «обганяє» повільнішу зовнішню планету на орбіті",
+          "Земля в цей час різко змінює напрямок свого добового обертання",
+          "На планету починає діяти гравітація інших зір"
+        ],
+        correctIndex: 1,
+        explanation: "Петлеподібний рух — це видимий (проекційний) ефект. Усі планети рухаються в один бік, але Земля рухається по орбіті швидше за зовнішні планети й «обганяє» їх поблизу протистояння, через що здається, ніби планета «задкує» на тлі зір."
+      },
+      {
+        id: 10,
+        category: "Умови видимості",
+        question: "Яке твердження щодо умов видимості планет є правильним?",
+        options: [
+          "Венеру можна побачити опівночі високо на півночі у середніх широтах",
+          "Зовнішні планети у протистоянні кульмінують близько півночі і найкраще придатні для спостережень",
+          "Меркурій завжди видно краще, ніж Юпітер у протистоянні, навіть удень без оптики",
+          "Під час з’єднання будь-яку планету найкраще видно всю ніч"
+        ],
+        correctIndex: 1,
+        explanation: "У протистоянні зовнішня планета перебуває на небі приблизно навпроти Сонця, тому опівночі вона розташована найвище над горизонтом (близько кульмінації), найближча до Землі й найяскравіша."
+      }
+    ];
+
+    // Стан додатка
+    const state = {
+      currentIndex: 0,
+      answers: Array(QUESTIONS.length).fill(null), // зберігає індекс обраного варіанта або null
+      finished: false,
+      lightTheme: false
+    };
+
+    // Елементи DOM
+    const quizContainer = document.getElementById("quiz-container");
+    const resultContainer = document.getElementById("result-container");
+    const liveScoreEl = document.getElementById("live-score");
+    const progressLabelEl = document.getElementById("progress-label");
+    const progressBarEl = document.getElementById("progress-bar");
+    const dotsContainerEl = document.getElementById("question-dots");
+    const prevBtn = document.getElementById("prev-btn");
+    const nextBtn = document.getElementById("next-btn");
+    const resetBtn = document.getElementById("reset-btn");
+    const themeToggleBtn = document.getElementById("theme-toggle");
+    const sunIcon = document.getElementById("theme-icon-sun");
+    const moonIcon = document.getElementById("theme-icon-moon");
+
+    /**
+     * Генерує легке зоряне небо на фоні
+     */
+    function createStars() {
+      const bg = document.getElementById("cosmos-bg");
+      if (!bg) return;
+      const starCount = 48;
+      for (let i = 0; i < starCount; i++) {
+        const star = document.createElement("span");
+        star.className = "star";
+        const size = (Math.random() * 2.2 + 1).toFixed(1);
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.top = `${(Math.random() * 100).toFixed(2)}%`;
+        star.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+        star.style.setProperty("--dur", `${(Math.random() * 4 + 2.5).toFixed(1)}s`);
+        star.style.animationDelay = `${(Math.random() * 3).toFixed(1)}s`;
+        bg.appendChild(star);
+      }
+    }
+
+    /**
+     * Підраховує кількість правильних відповідей
+     */
+    function calculateScore() {
+      return QUESTIONS.reduce((acc, q, idx) => {
+        return acc + (state.answers[idx] === q.correctIndex ? 1 : 0);
+      }, 0);
+    }
+
+    /**
+     * Оновлює лічильник балів, прогрес-бар та індикатори запитань
+     */
+    function updateHeaderAndProgress() {
+      const score = calculateScore();
+      liveScoreEl.textContent = `${score} / ${QUESTIONS.length}`;
+
+      progressLabelEl.textContent = `Питання ${state.currentIndex + 1} з ${QUESTIONS.length}`;
+      const progressPercent = ((state.currentIndex + 1) / QUESTIONS.length) * 100;
+      progressBarEl.style.width = `${progressPercent}%`;
+
+      // Оновлення точок-індикаторів 1..10
+      dotsContainerEl.innerHTML = "";
+      QUESTIONS.forEach((q, idx) => {
+        const userAns = state.answers[idx];
+        const isCurrent = idx === state.currentIndex && !state.finished;
+
+        let dotClasses = "py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ";
+        if (userAns !== null) {
+          if (userAns === q.correctIndex) {
+            dotClasses += "bg-emerald-500/20 text-emerald-400 border-emerald-500/40";
+          } else {
+            dotClasses += "bg-rose-500/20 text-rose-400 border-rose-500/40";
+          }
+        } else {
+          dotClasses += "bg-slate-500/10 border-slate-500/20 hover:border-sky-400";
+        }
+
+        if (isCurrent) {
+          dotClasses += " ring-2 ring-sky-400";
+        }
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = dotClasses;
+        btn.textContent = idx + 1;
+        btn.setAttribute("aria-label", `Перейти до питання ${idx + 1}`);
+        btn.addEventListener("click", () => {
+          state.finished = false;
+          resultContainer.classList.add("hidden");
+          quizContainer.classList.remove("hidden");
+          state.currentIndex = idx;
+          render();
+        });
+
+        dotsContainerEl.appendChild(btn);
+      });
+
+      prevBtn.disabled = state.currentIndex === 0 && !state.finished;
+      const allAnswered = state.answers.every((a) => a !== null);
+
+      if (state.finished) {
+        nextBtn.textContent = "Переглянути питання";
+      } else if (state.currentIndex === QUESTIONS.length - 1) {
+        nextBtn.textContent = allAnswered ? "Завершити тест ✓" : "Підсумок";
+      } else {
+        nextBtn.textContent = "Наступне →";
+      }
+    }
+
+    /**
+     * Рендерить поточне запитання, варіанти відповідей та пояснення
+     */
+    function renderQuestion() {
+      const q = QUESTIONS[state.currentIndex];
+      const selectedIdx = state.answers[state.currentIndex];
+      const hasAnswered = selectedIdx !== null;
+      const isCorrect = hasAnswered && selectedIdx === q.correctIndex;
+
+      const letters = ["А", "Б", "В", "Г"];
+
+      let optionsHtml = q.options
+        .map((optText, idx) => {
+          let btnStyle = "option-btn w-full text-left p-3.5 sm:p-4 rounded-2xl border flex items-start gap-3.5 ";
+          let badgeStyle = "w-7 h-7 rounded-xl flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ";
+
+          if (!hasAnswered) {
+            btnStyle += "border-slate-500/25 bg-slate-500/5 cursor-pointer";
+            badgeStyle += "bg-sky-500/15 text-sky-400";
+          } else {
+            btnStyle += "cursor-default ";
+            if (idx === q.correctIndex) {
+              btnStyle += "border-emerald-500 bg-emerald-500/15";
+              badgeStyle += "bg-emerald-500 text-white";
+            } else if (idx === selectedIdx) {
+              btnStyle += "border-rose-500 bg-rose-500/15";
+              badgeStyle += "bg-rose-500 text-white";
+            } else {
+              btnStyle += "border-slate-500/15 opacity-60";
+              badgeStyle += "bg-slate-500/20 text-slate-400";
+            }
+          }
+
+          return `
+            <button
+              type="button"
+              class="${btnStyle}"
+              data-option-index="${idx}"
+              ${hasAnswered ? "disabled" : ""}
+            >
+              <span class="${badgeStyle}">${letters[idx]}</span>
+              <span class="text-sm sm:text-base leading-relaxed font-medium">${optText}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      let feedbackHtml = "";
+      if (hasAnswered) {
+        const statusBanner = isCorrect
+          ? `<div class="flex items-center gap-2 text-emerald-400 font-bold text-sm sm:text-base mb-1.5">
+               <span>✓ Правильна відповідь! (+1 бал)</span>
+             </div>`
+          : `<div class="flex items-center gap-2 text-rose-400 font-bold text-sm sm:text-base mb-1.5">
+               <span>✕ Неправильно. Правильна відповідь — варіант «${letters[q.correctIndex]}».</span>
+             </div>`;
+
+        feedbackHtml = `
+          <div class="mt-6 p-4 sm:p-5 rounded-2xl border fade-in ${
+            isCorrect
+              ? "border-emerald-500/40 bg-emerald-500/10"
+              : "border-amber-500/40 bg-amber-500/10"
+          }">
+            ${statusBanner}
+            <p class="text-sm sm:text-base leading-relaxed" style="color: var(--text-main)">
+              <strong class="font-semibold text-sky-400">Пояснення:</strong> ${q.explanation}
+            </p>
+          </div>
+        `;
+      }
+
+      quizContainer.innerHTML = `
+        <div class="fade-in">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-400">
+              ${q.category}
+            </span>
+            <span class="text-xs font-semibold" style="color: var(--text-muted)">
+              1 бал
+            </span>
+          </div>
+
+          <h2 class="text-lg sm:text-xl font-bold leading-snug mb-5">
+            ${q.id}. ${q.question}
+          </h2>
+
+          <div class="space-y-3">
+            ${optionsHtml}
+          </div>
+
+          ${feedbackHtml}
+        </div>
+      `;
+
+      // Навішуємо обробники вибору варіанту
+      if (!hasAnswered) {
+        const optionButtons = quizContainer.querySelectorAll("[data-option-index]");
+        optionButtons.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const chosen = Number(btn.getAttribute("data-option-index"));
+            state.answers[state.currentIndex] = chosen;
+            render();
+          });
+        });
+      }
+    }
+
+    /**
+     * Відображає підсумковий екран із балами та відсотками
+     */
+    function renderResult() {
+      const score = calculateScore();
+      const total = QUESTIONS.length;
+      const percent = Math.round((score / total) * 100);
+      const answeredCount = state.answers.filter((a) => a !== null).length;
+
+      let levelTitle = "Чудовий результат!";
+      let levelComment = "Ви впевнено орієнтуєтесь у конфігураціях та умовах видимості планет.";
+      let badgeColor = "from-emerald-400 to-teal-500";
+
+      if (percent < 50) {
+        levelTitle = "Варто повторити тему";
+        levelComment = "Перегляньте пояснення до запитань та спробуйте пройти тренувальний тест ще раз.";
+        badgeColor = "from-rose-400 to-amber-500";
+      } else if (percent < 80) {
+        levelTitle = "Добре засвоєно!";
+        levelComment = "Базові поняття ви знаєте, але кілька моментів щодо конфігурацій або руху варто закріпити.";
+        badgeColor = "from-sky-400 to-indigo-500";
+      }
+
+      quizContainer.classList.add("hidden");
+      resultContainer.classList.remove("hidden");
+
+      resultContainer.innerHTML = `
+        <div class="text-center max-w-xl mx-auto fade-in">
+          <div class="inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-gradient-to-br ${badgeColor} text-white font-extrabold text-2xl sm:text-3xl shadow-xl mb-4">
+            ${percent}%
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-extrabold mb-2">${levelTitle}</h2>
+          <p class="text-sm sm:text-base mb-6" style="color: var(--text-muted)">${levelComment}</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-7">
+            <div class="p-4 rounded-2xl border border-slate-500/20 bg-slate-500/5">
+              <div class="text-xs uppercase font-semibold" style="color: var(--text-muted)">Набрано балів</div>
+              <div class="text-2xl font-extrabold text-sky-400 mt-1">${score} / ${total}</div>
+            </div>
+            <div class="p-4 rounded-2xl border border-slate-500/20 bg-slate-500/5">
+              <div class="text-xs uppercase font-semibold" style="color: var(--text-muted)">Успішність</div>
+              <div class="text-2xl font-extrabold text-emerald-400 mt-1">${percent}%</div>
+            </div>
+            <div class="p-4 rounded-2xl border border-slate-500/20 bg-slate-500/5">
+              <div class="text-xs uppercase font-semibold" style="color: var(--text-muted)">Відповідей дано</div>
+              <div class="text-2xl font-extrabold text-indigo-400 mt-1">${answeredCount} / ${total}</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button
+              id="review-btn"
+              type="button"
+              class="px-5 py-2.5 rounded-2xl text-sm font-bold border border-sky-400/50 text-sky-400 hover:bg-sky-500/10 transition cursor-pointer"
+            >
+              Переглянути відповіді
+            </button>
+            <button
+              id="retry-result-btn"
+              type="button"
+              class="px-6 py-2.5 rounded-2xl text-sm font-bold text-white bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 shadow-lg shadow-sky-500/25 transition cursor-pointer"
+            >
+              Спробувати знову
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("review-btn").addEventListener("click", () => {
+        state.finished = false;
+        state.currentIndex = 0;
+        resultContainer.classList.add("hidden");
+        quizContainer.classList.remove("hidden");
+        render();
+      });
+
+      document.getElementById("retry-result-btn").addEventListener("click", resetQuiz);
+    }
+
+    /**
+     * Повністю скидає прогрес тесту
+     */
+    function resetQuiz() {
+      state.currentIndex = 0;
+      state.answers = Array(QUESTIONS.length).fill(null);
+      state.finished = false;
+      resultContainer.classList.add("hidden");
+      quizContainer.classList.remove("hidden");
+      render();
+    }
+
+    /**
+     * Головна функція перемалювання інтерфейсу
+     */
+    function render() {
+      updateHeaderAndProgress();
+      if (state.finished) {
+        renderResult();
+      } else {
+        resultContainer.classList.add("hidden");
+        quizContainer.classList.remove("hidden");
+        renderQuestion();
+      }
+    }
+
+    // Події кнопок навігації та теми
+    prevBtn.addEventListener("click", () => {
+      if (state.finished) {
+        state.finished = false;
+        state.currentIndex = QUESTIONS.length - 1;
+      } else if (state.currentIndex > 0) {
+        state.currentIndex--;
+      }
+      render();
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (state.finished) {
+        state.finished = false;
+        render();
+        return;
+      }
+
+      if (state.currentIndex < QUESTIONS.length - 1) {
+        state.currentIndex++;
+        render();
+      } else {
+        state.finished = true;
+        render();
+      }
+    });
+
+    resetBtn.addEventListener("click", resetQuiz);
+
+    themeToggleBtn.addEventListener("click", () => {
+      state.lightTheme = !state.lightTheme;
+      document.body.classList.toggle("light-theme", state.lightTheme);
+      sunIcon.classList.toggle("hidden", state.lightTheme);
+      moonIcon.classList.toggle("hidden", !state.lightTheme);
+    });
+
+    // Ініціалізація при завантаженні сторінки
+    createStars();
+    render();
+  </script>
+</body>
+</html>
